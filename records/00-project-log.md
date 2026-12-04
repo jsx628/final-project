@@ -63,3 +63,8 @@
 - 图层03、图层04 的用途和全部材质仍待确认。
 - rhino_render.py 仍未在 Rhino 里运行过。
 - 向老师确认 Claude Code 与 .agents/skills 的调用方式。
+
+## 2026-12-04（再续）
+
+- 新增 AGENTS.md，供另一台电脑上的 AI（Codex 或其他）接手。作者口头说那台电脑装有 Codex 和 Rhino 8，尚未核实，AGENTS.md 要求对方先自行检查。
+- 老师已确认接受用 Claude Code 调用 Skill。.claude/skills 入口尚未添加。

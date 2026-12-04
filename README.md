@@ -54,3 +54,6 @@
 - 待向老师确认：Claude Code 默认读取 .claude/skills/，而本仓库按课程指南放在 .agents/skills/，需确认老师接受的调用方式。
 - 第三方：rhino3dm（Rhino 开源库）、numpy、matplotlib。
 - AI 协助：脚本和文档由 Claude Code 协助起草，作者负责确认设计决定和运行结果。
+
+## For AI Assistants
+接手的 AI 请先阅读 AGENTS.md。
