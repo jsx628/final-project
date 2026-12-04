@@ -1,0 +1,70 @@
+{
+  "ground_surfaces_added": 6,
+  "png": "examples/output/t1-daylight-v3.png",
+  "png_exists": true,
+  "run_id": "t1-daylight-v3",
+  "model": "working copy of examples/input/block-model.3dm",
+  "time": "2026-12-04T21:35:25.117",
+  "rhino_version": "8.26.25349.19001",
+  "config": {
+    "lens_mm": 49.999999999993115,
+    "ground_layers": [
+      "图层05",
+      "图层 02"
+    ],
+    "frame_applied": true,
+    "run_id": "t1-daylight-v3",
+    "camera": [
+      -738.7587236136951,
+      -579.6288079095359,
+      1054.8973564652033
+    ],
+    "sun": [
+      135.0,
+      55.0
+    ],
+    "out_dir": "examples/output",
+    "target": [
+      38.271061734338076,
+      -72.71678392691011,
+      68.99999999999999
+    ],
+    "use_model_perspective": true,
+    "layers": {
+      "图层05": [
+        111,
+        159,
+        175
+      ],
+      "图层02": [
+        145,
+        140,
+        132
+      ],
+      "图层01": [
+        217,
+        207,
+        188
+      ],
+      "图层03": [
+        155,
+        153,
+        145
+      ],
+      "图层04": [
+        155,
+        153,
+        145
+      ],
+      "图层 02": [
+        162,
+        155,
+        146
+      ]
+    },
+    "size": [
+      1280,
+      880
+    ]
+  }
+}

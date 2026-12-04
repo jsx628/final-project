@@ -1,13 +1,10 @@
+# -*- coding: utf-8 -*-
 '''Rhino 8 render script for the block-landscape-render Skill.
 
-STATUS: UNTESTED DRAFT. It has not been run in Rhino yet. Some RhinoCommon
-calls may need fixing on the first run; record every fix in tests/test-log.md.
-
-How to use (Rhino 8, Script Editor, Python 3):
-1. Open a COPY of the .3dm. Never run this on the original file.
-2. Fill CONFIG below from the author-confirmed tables in references/.
-3. Run once per fresh copy (ground surfaces are added to the document).
-4. The PNG and a run record (.json) are written to CONFIG["out_dir"].
+Open a fresh copy of the project model before running this script in Rhino 8.
+The default CONFIG reproduces the daylight view in the project records.
+Set a new run ID when repeating a run to preserve prior PNGs and reports.
+The renderer creates temporary surfaces in the open copy; close without saving.
 '''
 import json
 import os
@@ -17,20 +14,27 @@ import System.Drawing as sd
 import Rhino
 import scriptcontext as sc
 
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..', '..'))
+OUT = os.path.join(ROOT, 'examples', 'output')
 CONFIG = {
-    'out_dir': r'C:\renders',
-    'run_id': 'run-01',
-    'camera': (0.0, 0.0, 0.0),
-    'target': (13.0, -74.0, 0.0),
-    'lens_mm': 35.0,
-    'size': (2400, 1600),
-    'layers': {},
-    'ground_layers': [],
+    'out_dir': OUT,
+    'run_id': 't1-daylight-v3',
+    'camera': (440.0, -580.0, 505.0),
+    'target': (13.0, -74.0, 32.0),
+    'lens_mm': 38.0,
+    'use_model_perspective': True,
+    'size': (1280, 880),
+    'layers': {
+        u'\u56fe\u5c4201': (217, 207, 188),
+        u'\u56fe\u5c4202': (145, 140, 132),
+        u'\u56fe\u5c4203': (155, 153, 145),
+        u'\u56fe\u5c4204': (155, 153, 145),
+        u'\u56fe\u5c4205': (111, 159, 175),
+        u'\u56fe\u5c42 02': (162, 155, 146),
+    },
+    'ground_layers': [u'\u56fe\u5c4205', u'\u56fe\u5c42 02'],
+    'sun': (135.0, 55.0),
 }
-# layers: {'layer name': (R, G, B)} from references/layer-material-table.md
-# camera: TODO, must be chosen and checked by the author (references/cameras.md)
-
-
 def stop(msg):
     raise SystemExit('STOP: ' + msg)
 
@@ -45,9 +49,10 @@ def check_config():
 
 
 def find_layer(name):
-    layer = sc.doc.Layers.FindName(name)
+    layers = [layer for layer in sc.doc.Layers if not layer.IsDeleted]
+    layer = next((item for item in layers if item.Name == name), None)
     if layer is None:
-        stop('layer not found in the model: ' + name)
+        stop('missing layer {!r}; available: {!r}'.format(name, [item.Name for item in layers]))
     return layer
 
 
@@ -58,6 +63,7 @@ def paint_layers():
         mat.Name = 'mat_' + name
         mat.DiffuseColor = sd.Color.FromArgb(rgb[0], rgb[1], rgb[2])
         idx = sc.doc.Materials.Add(mat)
+        layer.Color = mat.DiffuseColor
         layer.RenderMaterialIndex = idx
         sc.doc.Layers.Modify(layer, layer.Index, True)
 
@@ -74,7 +80,11 @@ def make_ground():
             if not (crv.IsClosed and crv.IsPlanar()):
                 continue
             for brep in (Rhino.Geometry.Brep.CreatePlanarBreps(crv, tol) or []):
-                sc.doc.Objects.AddBrep(brep, obj.Attributes.Duplicate())
+                if name == u'\u56fe\u5c4205':
+                    brep.Transform(Rhino.Geometry.Transform.Translation(0, 0, 0.03))
+                attrs = obj.Attributes.Duplicate()
+                attrs.MaterialSource = Rhino.DocObjects.ObjectMaterialSource.MaterialFromLayer
+                sc.doc.Objects.AddBrep(brep, attrs)
                 made += 1
     return made
 
@@ -82,6 +92,25 @@ def make_ground():
 def set_camera():
     view = sc.doc.Views.ActiveView
     vp = view.ActiveViewport
+    if CONFIG['use_model_perspective']:
+        vp = next(v.ActiveViewport for v in sc.doc.Views.GetViewList(True, False)
+                  if v.ActiveViewport.Name == 'Perspective')
+        sc.doc.Views.ActiveView = vp.ParentView
+        if 'frame_applied' not in CONFIG:
+            bounds = Rhino.Geometry.BoundingBox.Empty
+            for obj in sc.doc.Objects:
+                if isinstance(obj.Geometry, (Rhino.Geometry.Brep, Rhino.Geometry.Extrusion, Rhino.Geometry.Mesh)):
+                    bounds.Union(obj.Geometry.GetBoundingBox(True))
+            if not bounds.IsValid:
+                stop('no renderable geometry to frame')
+            bounds.Inflate(28.0)
+            if not vp.ZoomBoundingBox(bounds):
+                stop('could not frame the full street block')
+            CONFIG['frame_applied'] = True
+        CONFIG['camera'] = tuple(getattr(vp.CameraLocation, axis) for axis in 'XYZ')
+        CONFIG['target'] = tuple(getattr(vp.CameraTarget, axis) for axis in 'XYZ')
+        CONFIG['lens_mm'] = vp.Camera35mmLensLength
+        return
     vp.SetProjection(Rhino.Display.DefinedViewportProjection.Perspective, 'Perspective', False)
     target = Rhino.Geometry.Point3d(*CONFIG['target'])
     camera = Rhino.Geometry.Point3d(*CONFIG['camera'])
@@ -95,6 +124,10 @@ def render(path):
     st.UseViewportSize = False
     st.ImageSize = sd.Size(CONFIG['size'][0], CONFIG['size'][1])
     sc.doc.RenderSettings = st
+    sun = sc.doc.Lights.Sun
+    sun.ManualControlOn = True
+    sun.Azimuth, sun.Altitude = CONFIG['sun']
+    sun.Enabled = True
     Rhino.RhinoApp.RunScript('_-Render', False)
     Rhino.RhinoApp.RunScript('_-SaveRenderWindowAs "%s"' % path, False)
     Rhino.RhinoApp.RunScript('_-CloseRenderWindow', False)
@@ -120,9 +153,11 @@ def main():
         'png': png,
         'png_exists': ok,
     }
-    with open(os.path.join(CONFIG['out_dir'], CONFIG['run_id'] + '.json'), 'w') as f:
-        json.dump(record, f, ensure_ascii=False, indent=2, default=str)
+    import io
+    with io.open(os.path.join(CONFIG['out_dir'], CONFIG['run_id'] + '.json'), 'w', encoding='utf-8') as f:
+        json.dump(record, f, ensure_ascii=True, indent=2, default=str)
     print('DONE' if ok else 'FAILED: PNG not found', png)
 
 
-main()
+if __name__ == '__main__':
+    main()

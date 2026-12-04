@@ -68,3 +68,7 @@
 
 - 新增 AGENTS.md，供另一台电脑上的 AI（Codex 或其他）接手。作者口头说那台电脑装有 Codex 和 Rhino 8，尚未核实，AGENTS.md 要求对方先自行检查。
 - 老师已确认接受用 Claude Code 调用 Skill。.claude/skills 入口尚未添加。
+
+## 2026-12-04 本机 Rhino 执行
+
+Windows 注册表与 Rhino 运行记录确认 Rhino 8.26.25349.19001。源文件与工作副本使用 SHA-256 核对，均与仓库记录一致。Codex 按 block-landscape-render 正文配置材质并启动 Rhino 执行脚本，实际像素由 Rhino CPU 渲染器计算。修改只发生于未保存的模型副本。第一轮机位挡住庭院，第二轮使用原 Perspective 视窗时屋顶被裁切。第三轮以同一方向按包围盒重取景。正式输出及边界测试见 tests/test-log.md。
